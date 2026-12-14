@@ -320,15 +320,16 @@ function updateActiveNavStyles(activeId) {
 }
 
 const SKILLS = [
-    { label: 'Actuator Theory', from: 'Biped_V1', href: 'projects/Biped_V1.html' },
-    { label: 'System Modeling', from: 'Capstone', href: 'projects/Capstone.html' },
+    { label: 'Mechanical Design', from: 'Capstone', href: 'projects/Capstone.html' },
     { label: 'Linkage Kinematics', from: 'Capstone', href: 'projects/Capstone.html' },
-    { label: 'Actuator Sizing', from: 'Capstone', href: 'projects/Capstone.html' },
+    { label: 'Actuator Theory', from: 'Biped_V1', href: 'projects/Biped_V1.html' },
+    { label: 'Modeling + Actuator Sizing', from: 'Capstone', href: 'projects/Capstone.html' },
+
+    { label: 'Capstan Drive', from: 'Biped_V1', href: 'projects/Biped_V1.html' },
     { label: 'Gearbox Selection', from: 'Wave_Actuator', href: 'projects/Wave_Actuator.html' },
     { label: 'Kinematic Decoupling', from: 'Robotic Hand', href: 'projects/Hand.html' },
     { label: 'Inverse Kinematics', from: 'Quadruped', href: 'projects/Quadruped.html' },
     { label: 'Gravity Compensation', from: 'Capstone', href: 'projects/Capstone.html' },
-    { label: 'Capstan Drive', from: 'Biped_V1', href: 'projects/Biped_V1.html' },
     { label: 'Underactuated Dynamics', from: 'Robotic Hand', href: 'projects/Hand.html' },
     { label: 'Wave Drive', from: 'Wave_Actuator', href: 'projects/Wave_Actuator.html' },
     { label: 'Gait and Step Generation', from: 'Quadruped', href: 'projects/Quadruped.html' },
