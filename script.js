@@ -83,6 +83,9 @@ function initTheme() {
         root.classList.toggle('dark', isDark);
         root.classList.toggle('colour-mode', currentTheme === 'colour');
 
+        // Load the colour background one click early, then keep it.
+        if (clickCount > 0) root.classList.add('colour-loaded');
+
         root.style.backgroundColor = isDark ? '#121212' : '#fafafa';
         root.style.colorScheme = isDark ? 'dark' : 'light';
 
@@ -619,14 +622,10 @@ function initPlayfulTiles() {
     });
 }
 
-
-// Homepage entrance animation.
-// Smooth first-visit reveal with staggered cards.
+// Homepage entrance: subtle, one-time animation on page load.
 document.addEventListener('DOMContentLoaded', function initCardIntro() {
     const root = document.documentElement;
-    clearTimeout(window.portfolioIntroFallback);
-
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const reload =
         performance.getEntriesByType('navigation')[0]?.type === 'reload';
 
@@ -637,6 +636,7 @@ document.addEventListener('DOMContentLoaded', function initCardIntro() {
         if (stopped) return;
         stopped = true;
 
+        clearTimeout(window.portfolioIntroFallback);
         root.classList.remove('card-intro-pending');
 
         animations.forEach(animation => animation.cancel());
@@ -646,82 +646,103 @@ document.addEventListener('DOMContentLoaded', function initCardIntro() {
         });
 
         window.removeEventListener('pagehide', stop);
-        motion.removeEventListener?.('change', stop);
+        reducedMotion.removeEventListener?.('change', stop);
     }
 
     try {
         if (
             (!reload && !root.classList.contains('card-intro-pending')) ||
-            motion.matches ||
+            reducedMotion.matches ||
             root.classList.contains('simple-home') ||
             document.getElementById('about')?.classList.contains('hidden') ||
             (!reload && root.classList.contains('colour-mode'))
         ) {
-            root.classList.remove('card-intro-pending');
+            stop();
             return;
         }
 
         const compact = matchMedia('(max-width: 639px)').matches;
 
-        const cards = [];
+        // Collect all cards, regardless of viewport visibility.
+        const projects = [
+            ...document.querySelectorAll('#projects-grid > a')
+        ];
 
-        ['projects-grid', 'experiences-grid'].forEach((id, group) => {
-            document.querySelectorAll('#' + id + ' > a').forEach((card, i) => {
-                if (!card.getClientRects().length) return;
+        const experiences = [
+            ...document.querySelectorAll('#experiences-grid > a')
+        ];
 
-                cards.push({
-                    element: card,
-                    delay: group * 110 +
-                        Math.min(i * (compact ? 35 : 50), 300)
-                });
+        function reveal(card, delay) {
+            if (stopped || !card.getClientRects().length) return;
+
+            const animation = card.animate(
+                [
+                    {
+                        opacity: 0,
+                        translate: `0 ${compact ? 8 : 14}px`
+                    },
+                    {
+                        opacity: 1,
+                        translate: '0 0px'
+                    }
+                ],
+                {
+                    duration: compact ? 420 : 540,
+                    delay,
+                    easing: 'cubic-bezier(.22, 1, .36, 1)',
+                    fill: 'both'
+                }
+            );
+
+            animations.push(animation);
+        }
+
+        // Register interruption handlers.
+        ['pointerdown', 'keydown', 'touchstart'].forEach(type => {
+            window.addEventListener(type, stop, {
+                capture: true,
+                passive: true
             });
         });
 
-        // Allow the browser to establish the initial hidden state
-        // before beginning the entrance animations.
+        window.addEventListener('pagehide', stop);
+        reducedMotion.addEventListener?.('change', stop);
+
+        // Allow the initial hidden state to render before animating.
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-                if (stopped) return;
+                try {
+                    if (stopped) return;
 
-                cards.forEach(({ element, delay }) => {
-                    const animation = element.animate(
-                        [
-                            {
-                                opacity: 0,
-                                translate: `0 ${compact ? 8 : 14}px`
-                            },
-                            {
-                                opacity: 1,
-                                translate: '0 0px'
-                            }
-                        ],
-                        {
-                            duration: compact ? 420 : 540,
-                            delay,
-                            easing: 'cubic-bezier(.22, 1, .36, 1)',
-                            fill: 'both'
-                        }
-                    );
-
-                    animations.push(animation);
-                });
-
-                // The animation now controls visibility.
-                root.classList.remove('card-intro-pending');
-
-                ['pointerdown', 'keydown', 'touchstart'].forEach(type => {
-                    window.addEventListener(type, stop, {
-                        capture: true,
-                        passive: true
+                    // Projects animate first with a subtle stagger.
+                    projects.forEach((card, i) => {
+                        reveal(
+                            card,
+                            Math.min(i * (compact ? 35 : 50), 300)
+                        );
                     });
-                });
 
-                window.addEventListener('pagehide', stop);
-                motion.addEventListener?.('change', stop);
+                    // Experience cards animate automatically,
+                    // regardless of whether they're on screen.
+                    experiences.forEach((card, i) => {
+                        reveal(
+                            card,
+                            110 + Math.min(i * (compact ? 35 : 50), 300)
+                        );
+                    });
 
-                Promise.allSettled(
-                    animations.map(animation => animation.finished)
-                ).then(stop);
+                    // Release the initial CSS hidden state.
+                    root.classList.remove('card-intro-pending');
+                    clearTimeout(window.portfolioIntroFallback);
+
+                    // Clean up once all animations finish.
+                    Promise.allSettled(
+                        animations.map(animation => animation.finished)
+                    ).then(stop);
+
+                } catch (error) {
+                    stop();
+                }
             });
         });
 

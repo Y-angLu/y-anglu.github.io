@@ -89,7 +89,17 @@
                 }
             })();
 
-            // Match the entry transition on project, experience, and post pages.
+            // Restore Resume view before the browser paints the portfolio.
+    (function () {
+        try {
+            if (!document.documentElement.classList.contains('initial-posts') &&
+                sessionStorage.getItem('portfolio-simple-home') === 'true') {
+                document.documentElement.classList.add('simple-home');
+            }
+        } catch (error) {}
+    })();
+
+    // Match the entry transition on project, experience, and post pages.
             (function () {
                 const nav = performance.getEntriesByType('navigation')[0];
                 const type = nav && nav.type;
@@ -184,7 +194,7 @@
     // Fail open if the page cannot initialize.
     window.portfolioIntroFallback = setTimeout(() => {
         root.classList.remove('card-intro-pending');
-    }, 8000);
+    }, 3000);
 })();
 </script>
 <style>
@@ -304,9 +314,13 @@ html.card-intro-pending #experiences-grid > a { opacity: 0; }
                         inset: 0;
                         z-index: -1;
                         pointer-events: none;
-                        background: url("images/colour-display.webp") center / cover no-repeat;
+                        background: none center / cover no-repeat;
                         opacity: 0;
                         transition: opacity 1100ms ease;
+                    }
+
+                    html.colour-loaded body::before {
+                        background-image: url("images/colour-display.webp");
                     }
 
                     html.colour-mode body::before {
@@ -1419,7 +1433,7 @@ html.dark .header-view-switch #header-resume-view:hover {
 </a>
 <a aria-label="Lamp — open project" class="group border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600 transition shadow-sm dark:shadow-none flex flex-col justify-between" data-preview-image="images/popups/lamp_thumb-display.webp" data-preview-skills="Product Design|User Experience|Concept Development" href="projects/Lamp.html">
 <div class="w-full aspect-square bg-zinc-50 dark:bg-zinc-800/40 rounded-lg overflow-hidden flex items-center justify-center border border-zinc-100 dark:border-zinc-800">
-<img alt="Lamp" class="w-full h-full object-contain" decoding="async" loading="lazy" src="images/Lamp-display.webp"/>
+<img alt="Lamp" class="w-full h-full object-contain" decoding="async" loading="eager" src="images/Lamp-display.webp"/>
 </div>
 <h3 class="font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-zinc-700 dark:group-hover:text-zinc-300 transition text-sm mt-3">
                                 Lamp
@@ -1427,7 +1441,7 @@ html.dark .header-view-switch #header-resume-view:hover {
 </a>
 <a aria-label="Biped V2 — open project" class="group border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600 transition shadow-sm dark:shadow-none flex flex-col justify-between" data-preview-image="images/popups/biped_v2_thumb-display.webp" data-preview-skills="Belt &amp; Pulley Design|Actuator Packaging|Mechanical Integration" href="projects/Biped_V2.html">
 <div class="w-full aspect-square bg-zinc-50 dark:bg-zinc-800/40 rounded-lg overflow-hidden flex items-center justify-center border border-zinc-100 dark:border-zinc-800">
-<img alt="Wheeled biped v2" class="w-full h-full object-contain" decoding="async" loading="lazy" src="images/Biped_Assembly-display.webp"/>
+<img alt="Wheeled biped v2" class="w-full h-full object-contain" decoding="async" loading="eager" src="images/Biped_Assembly-display.webp"/>
 </div>
 <h3 class="font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-zinc-700 dark:group-hover:text-zinc-300 transition text-sm mt-3">
                                 Biped V2
@@ -2029,7 +2043,13 @@ html.dark .header-view-switch #header-resume-view:hover {
                             else warm();
                         });
                     }, { rootMargin: '200px 0px' });
-                    cards.forEach(card => previewObserver.observe(card));
+                    if (document.readyState === 'complete') {
+                        cards.forEach(card => previewObserver.observe(card));
+                    } else {
+                        window.addEventListener('load', () => {
+                            cards.forEach(card => previewObserver.observe(card));
+                        }, { once: true });
+                    }
                 }
 
                 function place(card) {
