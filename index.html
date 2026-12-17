@@ -171,6 +171,30 @@
          window.addEventListener('pageshow', syncBrowserTheme);
      })();
  </script>
+<!-- Homepage entrance animation: independent of existing navigation and theme code. -->
+<script>
+(function () {
+    const root = document.documentElement;
+    const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    if ((!reload && root.classList.contains('homepage-arriving')) ||
+        root.classList.contains('initial-posts') ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        !Element.prototype.animate) return;
+    root.classList.add('card-intro-pending');
+    // Fail open if the page cannot initialize.
+    window.portfolioIntroFallback = setTimeout(() => {
+        root.classList.remove('card-intro-pending');
+    }, 5000);
+})();
+</script>
+<style>
+html.card-intro-pending #projects-grid > a,
+html.card-intro-pending #experiences-grid > a { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+    html.card-intro-pending #projects-grid > a,
+    html.card-intro-pending #experiences-grid > a { opacity: 1; }
+}
+</style>
 <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin/>
 <script src="https://cdn.tailwindcss.com">
 </script>
