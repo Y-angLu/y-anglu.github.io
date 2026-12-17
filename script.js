@@ -619,49 +619,113 @@ function initPlayfulTiles() {
     });
 }
 
-// Homepage entrance only. Runs independently of the original initialization.
+
+// Homepage entrance animation.
+// Smooth first-visit reveal with staggered cards.
 document.addEventListener('DOMContentLoaded', function initCardIntro() {
     const root = document.documentElement;
     clearTimeout(window.portfolioIntroFallback);
+
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    const reload =
+        performance.getEntriesByType('navigation')[0]?.type === 'reload';
+
     const animations = [];
-    const stop = () => {
+    let stopped = false;
+
+    function stop() {
+        if (stopped) return;
+        stopped = true;
+
         root.classList.remove('card-intro-pending');
-        animations.splice(0).forEach(animation => animation.cancel());
-        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(type =>
-            window.removeEventListener(type, stop, true));
+
+        animations.forEach(animation => animation.cancel());
+
+        ['pointerdown', 'keydown', 'touchstart'].forEach(type => {
+            window.removeEventListener(type, stop, true);
+        });
+
         window.removeEventListener('pagehide', stop);
         motion.removeEventListener?.('change', stop);
-    };
+    }
+
     try {
-        if ((!reload && !root.classList.contains('card-intro-pending')) ||
-            motion.matches || root.classList.contains('simple-home') ||
+        if (
+            (!reload && !root.classList.contains('card-intro-pending')) ||
+            motion.matches ||
+            root.classList.contains('simple-home') ||
             document.getElementById('about')?.classList.contains('hidden') ||
-            (!reload && root.classList.contains('colour-mode'))) return;
+            (!reload && root.classList.contains('colour-mode'))
+        ) {
+            root.classList.remove('card-intro-pending');
+            return;
+        }
+
         const compact = matchMedia('(max-width: 639px)').matches;
+
+        const cards = [];
+
         ['projects-grid', 'experiences-grid'].forEach((id, group) => {
             document.querySelectorAll('#' + id + ' > a').forEach((card, i) => {
                 if (!card.getClientRects().length) return;
-                animations.push(card.animate([
-                    { opacity: 0, translate: `0 ${compact ? 8 : 14}px` },
-                    { opacity: 1, translate: '0 0px' }
-                ], {
-                    duration: compact ? 320 : 420,
-                    delay: group * 80 + Math.min(i * (compact ? 24 : 35), 210),
-                    easing: 'cubic-bezier(.2,.65,.3,1)',
-                    fill: 'backwards'
-                }));
+
+                cards.push({
+                    element: card,
+                    delay: group * 110 +
+                        Math.min(i * (compact ? 35 : 50), 300)
+                });
             });
         });
-        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(type =>
-            window.addEventListener(type, stop, { capture: true, passive: true }));
-        window.addEventListener('pagehide', stop);
-        motion.addEventListener?.('change', stop);
-        Promise.allSettled(animations.map(animation => animation.finished)).then(stop);
+
+        // Allow the browser to establish the initial hidden state
+        // before beginning the entrance animations.
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (stopped) return;
+
+                cards.forEach(({ element, delay }) => {
+                    const animation = element.animate(
+                        [
+                            {
+                                opacity: 0,
+                                translate: `0 ${compact ? 8 : 14}px`
+                            },
+                            {
+                                opacity: 1,
+                                translate: '0 0px'
+                            }
+                        ],
+                        {
+                            duration: compact ? 420 : 540,
+                            delay,
+                            easing: 'cubic-bezier(.22, 1, .36, 1)',
+                            fill: 'both'
+                        }
+                    );
+
+                    animations.push(animation);
+                });
+
+                // The animation now controls visibility.
+                root.classList.remove('card-intro-pending');
+
+                ['pointerdown', 'keydown', 'touchstart'].forEach(type => {
+                    window.addEventListener(type, stop, {
+                        capture: true,
+                        passive: true
+                    });
+                });
+
+                window.addEventListener('pagehide', stop);
+                motion.addEventListener?.('change', stop);
+
+                Promise.allSettled(
+                    animations.map(animation => animation.finished)
+                ).then(stop);
+            });
+        });
+
     } catch (error) {
         stop();
-    } finally {
-        root.classList.remove('card-intro-pending');
     }
 });
