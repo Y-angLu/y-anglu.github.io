@@ -2172,10 +2172,15 @@ html.dark .header-view-switch #header-resume-view:hover {
         } catch (error) {}
     }
 
-    // Keep the standard tab navigation, but restore Simple Mode on About.
+    // Give About / Posts the same two-phase transition as Portfolio / Resume.
+    // Suppress the separate tab reveal so the animations do not stack.
     window.navigatePortfolioTab = function (tab) {
-        showSection(tab);
-        setSimple(tab === 'about' && simplePreferred);
+        const current = document.querySelector('nav button.nav-link[aria-pressed="true"]')?.getAttribute('aria-controls');
+        if (switching || current === tab) return;
+        switchView(() => {
+            showSection(tab, { instant: true, preserveScroll: true });
+            setSimple(tab === 'about' && simplePreferred);
+        });
     };
 
     // Use the same two-phase crossfade in both directions. Waiting for the
